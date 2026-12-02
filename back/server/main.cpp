@@ -6,13 +6,16 @@
 #include "../httplib.h"
 #include "../AVL/main.cpp"
 #include "../Treap/main.cpp"
+#include "../Splay/main.cpp"
 using namespace std;
 
-void sendTree(const httplib::Request& req, httplib::Response& res, AVLNS::AVL& avl, TreapNS::Node* treapRoot) {
+void sendTree(const httplib::Request& req, httplib::Response& res, AVLNS::AVL& avl, TreapNS::Node* treapRoot, SPLAYNS::Splay& splay) {
     res.set_header("Access-Control-Allow-Origin", "*");
     string type = req.has_param("type") ? req.get_param_value("type") : "AVL";
     if (type == "Treap") {
         res.set_content(TreapNS::toJSON(treapRoot), "application/json");
+    } else if (type == "Splay") {
+        res.set_content(splay.ToJSON(), "application/json");
     } else {
         res.set_content(avl.ToJSON(), "application/json");
     }
@@ -22,10 +25,11 @@ int main() {
     srand(time(nullptr));
     AVLNS::AVL avl;
     TreapNS::Node* treapRoot = nullptr;
+    SPLAYNS::Splay splay;
     httplib::Server svr;
 
     svr.Get("/tree", [&](const httplib::Request& req, httplib::Response& res) {
-        sendTree(req, res, avl, treapRoot);
+        sendTree(req, res, avl, treapRoot, splay);
     });
 
     svr.Get("/insert", [&](const httplib::Request& req, httplib::Response& res) {
@@ -35,8 +39,9 @@ int main() {
             if (!TreapNS::contains(treapRoot, k)) {
                 treapRoot = TreapNS::insert(treapRoot, k);
             }
+            splay.Insert(k);
         }
-        sendTree(req, res, avl, treapRoot);
+        sendTree(req, res, avl, treapRoot, splay);
     });
 
     svr.Get("/delete", [&](const httplib::Request& req, httplib::Response& res) {
@@ -44,8 +49,9 @@ int main() {
             int k = stoi(req.get_param_value("key"));
             avl.Delete(k);
             treapRoot = TreapNS::erase(treapRoot, k);
+            splay.Delete(k);
         }
-        sendTree(req, res, avl, treapRoot);
+        sendTree(req, res, avl, treapRoot, splay);
     });
 
     svr.Get("/random", [&](const httplib::Request& req, httplib::Response& res) {
@@ -56,18 +62,19 @@ int main() {
             if (!TreapNS::contains(treapRoot, k)) {
                 treapRoot = TreapNS::insert(treapRoot, k);
             }
+            splay.Insert(k);
         }
-        sendTree(req, res, avl, treapRoot);
+        sendTree(req, res, avl, treapRoot, splay);
     });
 
     svr.Get("/clear", [&](const httplib::Request& req, httplib::Response& res) {
         avl.Clear();
         TreapNS::clear(treapRoot);
-        sendTree(req, res, avl, treapRoot);
+        splay.Clear();
+        sendTree(req, res, avl, treapRoot, splay);
     });
 
     cout << "Server started at http://localhost:8080\n";
     svr.listen("0.0.0.0", 8080);
     return 0;
 }
-
