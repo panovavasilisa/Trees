@@ -12,6 +12,7 @@ function calculateLayout(node, depth = 0, state = { x: 0 }) {
   return {
     key: node.key,
     priority: node.priority,
+    color: node.color,
     x: currentX,
     y: depth * 85 + 50,
     left,
@@ -22,6 +23,16 @@ function calculateLayout(node, depth = 0, state = { x: 0 }) {
 function TreeNodes({ node, onDelete }) {
   if (!node) return null;
   const hasPriority = node.priority !== undefined;
+  let fillColor = '#4f46e5';
+  let strokeColor = '#312e81';
+  if (node.color === 'red') {
+    fillColor = '#dc2626';
+    strokeColor = '#7f1d1d';
+  } else if (node.color === 'black') {
+    fillColor = '#1f2937';
+    strokeColor = '#030712';
+  }
+
   return (
     <g>
       {node.left && (
@@ -39,7 +50,7 @@ function TreeNodes({ node, onDelete }) {
         }}
         style={{ cursor: 'pointer' }}
       >
-        <circle cx={node.x} cy={node.y} r={hasPriority ? 26 : 23} fill="#4f46e5" stroke="#312e81" strokeWidth="2" />
+        <circle cx={node.x} cy={node.y} r={hasPriority ? 26 : 23} fill={fillColor} stroke={strokeColor} strokeWidth="2" />
         <text
           x={node.x}
           y={hasPriority ? node.y - 2 : node.y + 5}
