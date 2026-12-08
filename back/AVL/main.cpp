@@ -80,6 +80,7 @@ class AVL {
     string NodeToJSON(Node* p) {
         if (!p) return "null";
         return "{\"key\":" + to_string(p->key) +
+                ",\"bf\":" + to_string(bfactor(p)) +
                 ",\"left\":" + NodeToJSON(p->left) +
                 ",\"right\":" + NodeToJSON(p->right) + "}";
     }
