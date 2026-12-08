@@ -3,12 +3,12 @@ import { useState, useEffect, useRef } from 'react';
 const API = 'http://localhost:8080';
 const TABS = ['AVL', 'RB', 'Treap', 'Splay', 'B-Tree'];
 
-function calculateLayout(node, depth = 0, state = { x: 0 }) {
+function calculateBinaryLayout(node, depth = 0, state = { x: 0 }) {
   if (!node) return null;
-  const left = calculateLayout(node.left, depth + 1, state);
+  const left = calculateBinaryLayout(node.left, depth + 1, state);
   const currentX = state.x * 68;
   state.x += 1;
-  const right = calculateLayout(node.right, depth + 1, state);
+  const right = calculateBinaryLayout(node.right, depth + 1, state);
   return {
     key: node.key,
     priority: node.priority,
@@ -20,7 +20,7 @@ function calculateLayout(node, depth = 0, state = { x: 0 }) {
   };
 }
 
-function TreeNodes({ node, onDelete }) {
+function BinaryTreeNodes({ node, onDelete }) {
   if (!node) return null;
   const hasPriority = node.priority !== undefined;
   let fillColor = '#4f46e5';
@@ -41,8 +41,8 @@ function TreeNodes({ node, onDelete }) {
       {node.right && (
         <line x1={node.x} y1={node.y} x2={node.right.x} y2={node.right.y} stroke="#555" strokeWidth="2" />
       )}
-      <TreeNodes node={node.left} onDelete={onDelete} />
-      <TreeNodes node={node.right} onDelete={onDelete} />
+      <BinaryTreeNodes node={node.left} onDelete={onDelete} />
+      <BinaryTreeNodes node={node.right} onDelete={onDelete} />
       <g
         onClick={(e) => {
           e.stopPropagation();
@@ -66,6 +66,91 @@ function TreeNodes({ node, onDelete }) {
             y:{node.priority}
           </text>
         )}
+      </g>
+    </g>
+  );
+}
+
+const CELL_W = 48;
+const CELL_H = 36;
+
+function calculateBTreeLayout(node, depth = 0, state = { x: 0 }) {
+  if (!node || !node.keys) return null;
+  const width = node.keys.length * CELL_W;
+  const y = depth * 90 + 50;
+
+  if (!node.children || node.children.length === 0) {
+    const x = state.x + width / 2;
+    state.x += width + 24;
+    return { keys: node.keys, x, y, width, children: [] };
+  }
+
+  const children = node.children.map((ch) => calculateBTreeLayout(ch, depth + 1, state));
+  const firstChild = children[0];
+  const lastChild = children[children.length - 1];
+  const x = (firstChild.x + lastChild.x) / 2;
+
+  return { keys: node.keys, x, y, width, children };
+}
+
+function BTreeNodes({ node, onDelete }) {
+  if (!node) return null;
+  const startX = node.x - node.width / 2;
+
+  return (
+    <g>
+      {node.children.map((ch, idx) => {
+        const lineStartX = startX + idx * CELL_W;
+        return (
+          <line
+            key={idx}
+            x1={lineStartX}
+            y1={node.y + CELL_H / 2}
+            x2={ch.x}
+            y2={ch.y - CELL_H / 2}
+            stroke="#555"
+            strokeWidth="2"
+          />
+        );
+      })}
+      {node.children.map((ch, idx) => (
+        <BTreeNodes key={idx} node={ch} onDelete={onDelete} />
+      ))}
+      <g>
+        {node.keys.map((k, idx) => {
+          const cellX = startX + idx * CELL_W;
+          return (
+            <g
+              key={idx}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(k);
+              }}
+              style={{ cursor: 'pointer' }}
+            >
+              <rect
+                x={cellX}
+                y={node.y - CELL_H / 2}
+                width={CELL_W}
+                height={CELL_H}
+                rx="6"
+                fill="#0d9488"
+                stroke="#115e59"
+                strokeWidth="2"
+              />
+              <text
+                x={cellX + CELL_W / 2}
+                y={node.y + 5}
+                textAnchor="middle"
+                fill="white"
+                fontWeight="bold"
+                fontSize="13"
+              >
+                {k}
+              </text>
+            </g>
+          );
+        })}
       </g>
     </g>
   );
@@ -127,7 +212,8 @@ export default function App() {
     setIsDragging(false);
   };
 
-  const layoutRoot = calculateLayout(treeData);
+  const isBTree = activeTab === 'B-Tree';
+  const layoutRoot = isBTree ? calculateBTreeLayout(treeData) : calculateBinaryLayout(treeData);
 
   return (
     <div style={{ fontFamily: 'sans-serif', height: '100vh', display: 'flex', flexDirection: 'column', margin: 0 }}>
@@ -212,7 +298,11 @@ export default function App() {
         }}
       >
         <g transform={`translate(${offset.x}, ${offset.y}) scale(${scale})`}>
-          <TreeNodes node={layoutRoot} onDelete={(key) => fetchTree(`/delete?key=${key}`)} />
+          {isBTree ? (
+            <BTreeNodes node={layoutRoot} onDelete={(key) => fetchTree(`/delete?key=${key}`)} />
+          ) : (
+            <BinaryTreeNodes node={layoutRoot} onDelete={(key) => fetchTree(`/delete?key=${key}`)} />
+          )}
         </g>
       </svg>
     </div>
